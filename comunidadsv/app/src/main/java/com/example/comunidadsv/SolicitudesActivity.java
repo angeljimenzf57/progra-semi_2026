@@ -5,11 +5,8 @@ import android.content.SharedPreferences;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.TextView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -17,17 +14,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SolicitudesActivity extends AppCompatActivity {
+public class SolicitudesActivity extends AppCompatActivity implements SolicitudAdapter.OnSolicitudListener {
 
     private RecyclerView recyclerView;
     private ProgressBar progressBar;
@@ -61,6 +56,22 @@ public class SolicitudesActivity extends AppCompatActivity {
         loadSolicitudes();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadSolicitudes();
+    }
+
+    @Override
+    public void onSolicitudAceptada() {
+        loadSolicitudes();
+    }
+
+    @Override
+    public void onSolicitudRechazada() {
+        loadSolicitudes();
+    }
+
     private void loadSolicitudes() {
         new LoadSolicitudesTask().execute();
     }
@@ -75,17 +86,25 @@ public class SolicitudesActivity extends AppCompatActivity {
         @Override
         protected void onPreExecute() {
             progressBar.setVisibility(View.VISIBLE);
+            recyclerView.setVisibility(View.GONE);
+            layoutNoSolicitudes.setVisibility(View.GONE);
         }
 
         @Override
         protected List<Solicitud> doInBackground(Void... voids) {
             List<Solicitud> lista = new ArrayList<>();
             try {
-                String urlStr = Configuracion.SERVIDOR + "/db_solicitudes/_design/solicitudes/_view/pendientes?key=\"" + currentUserId + "\"";
+                // Usar la vista pendientes que ya tienes en CouchDB
+                // La vista emite doc.receptorId como key, y el documento completo como value
+                String encodedKey = URLEncoder.encode("\"" + currentUserId + "\"", "UTF-8");
+                String urlStr = Configuracion.SERVIDOR + "/db_solicitudes/_design/solicitudes/_view/pendientes?key=" + encodedKey;
+
                 URL url = new URL(urlStr);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 setBasicAuth(conn);
                 conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(15000);
 
                 if (conn.getResponseCode() == 200) {
                     InputStream in = conn.getInputStream();
@@ -100,6 +119,7 @@ public class SolicitudesActivity extends AppCompatActivity {
                     if (rows != null) {
                         for (int i = 0; i < rows.length(); i++) {
                             JSONObject row = rows.getJSONObject(i);
+                            // El documento completo está en "value"
                             JSONObject doc = row.getJSONObject("value");
                             Solicitud solicitud = Solicitud.fromJSON(doc);
                             lista.add(solicitud);

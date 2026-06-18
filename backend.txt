@@ -1,0 +1,8 @@
+Backend: Parte de la aplicación que gestiona la lógica de negocio, bases de datos, APIs, etc.
+API: Conjunto de reglas para que el frontend se comunique con el backend.
+Base de Datos: Sistema para almacenar y gestionar datos.
+Lenguajes Backend: JavaScript, Python, Ruby, PHP, Java, Go, C#, etc.
+Frameworks: Herramientas que ayudan a desarrollar más rápido (Express, Django, Flask, etc.).
+Middleware: Código intermedio que procesa las solicitudes y respuestas.
+Autenticación/Autorización: Gestión de identidad y permisos de los usuarios.
+Controladores y Rutas: Gestionan las solicitudes del cliente.
